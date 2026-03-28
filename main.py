@@ -2,8 +2,11 @@ import base64
 import io
 import threading
 import pystray
-from pynput.keyboard import Controller, Listener
+from pynput.keyboard import Listener
 from PIL import Image
+import tkinter as tk
+from tkinter import messagebox
+
 
 # Глобальный флаг состояния блокировки
 blocked = False
@@ -48,35 +51,53 @@ def on_quit(icon, item):
         listener.stop()
         icon.stop()
 
+def show_about():
+    """Показ диалогового окна"""
+    message = (
+        "KeyBlocker v1.0\n\n"
+        "Программа для блокировки клавиатуры.\n"
+        "Работает в системном трее.\n\n"
+        "Разработчик: Sulima Roman\n"
+        "GitHub: https://github.com/Gurman520\n"
+        "Лицензия: MIT"
+    )
+
+    def dialog():
+        root = tk.Tk()
+        root.withdraw()
+        messagebox.showinfo("О программе", message)
+        root.destroy()
+    threading.Thread(target=dialog, daemon=True).start()
+
 def toggle_blocked(icon, item):
     """Переключает состояние блокировки."""
     new_state = not blocked
     set_blocked(new_state)
     # Меняем текст пункта меню (галочка при включении)
-    icon.menu = pystray.Menu(
-        pystray.MenuItem(
-            "Блокировка клавиатуры",
-            toggle_blocked,
-            checked=lambda item: blocked
-        ),
-        pystray.MenuItem("Выход", on_quit)
-    )
+    icon.menu = create_menu()
     icon.update_menu()
 
-# Создаём иконку и меню
-icon = pystray.Icon(
-    "keyblocker",
-    icon_image,  # начальный цвет
-    title="KeyBlocker",
-    menu=pystray.Menu(
+def create_menu():
+    """Создаёт и возвращает меню для иконки."""
+    return pystray.Menu(
         pystray.MenuItem(
             "Блокировка клавиатуры",
             toggle_blocked,
             checked=lambda item: blocked
         ),
+        pystray.Menu.SEPARATOR,
+        pystray.MenuItem("О программе", show_about),
         pystray.MenuItem("Выход", on_quit)
     )
+
+# Создаём иконку с загруженным изображением и меню
+icon = pystray.Icon(
+    "keyblocker",
+    icon_image,
+    title="KeyBlocker",
+    menu=create_menu()
 )
+
 
 # Запускаем иконку в трее
 icon.run()
